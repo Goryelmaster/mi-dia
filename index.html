@@ -591,7 +591,8 @@ const mmss=s=>{s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.flo
 const left=s=>mmss(Math.ceil(s-0.05));
 const ENTRENADOR="https://goryelmaster.github.io/mi-entrenador/";
 const DAY0=360,DAY1=1440,PX=1.2; // 6:00 am a 12:00 am (medianoche), 1.2 px por minuto
-const ROT=["Torso","Pierna con saltos","Torso","Pierna con agilidad"]; // rotación del gym: sigue por orden, sin importar los días
+const GYM_DAY={1:"Torso",2:"Pierna + saltos suaves",4:"Torso",5:"Pierna + agilidad"}; // gym en días fijos; dom descanso; mié/sáb correr opcional
+const PLAN_START="2026-12-01",RUN_FROM="2026-12-15";
 const COLORS={mango:"#F2A541",hoja:"#2E8B57",cielo:"#2F7FBF",coral:"#D2553F",uva:"#7A4FA3",pizarra:"#5E7A72"};
 const DL=["D","L","M","M","J","V","S"],DN=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
 const rgba=(hex,a)=>{const n=parseInt(hex.slice(1),16);return"rgba("+(n>>16)+","+(n>>8&255)+","+(n&255)+","+a+")";};
@@ -768,29 +769,41 @@ $("dtCard").addEventListener("click",dtClick);$("dtSem").addEventListener("click
 function renderDt(){const d=today(),nm=nowMin(),tom=nm>=18*60,tg=tom?addD(d,1):S.dayType[d]?null:d;
   $("dtCard").hidden=!tg;if(tg)$("dtCard").innerHTML=dtBlock(tg,tom?"¿Cómo será mañana?":"¿Cómo será hoy?");}
 
-// Entrenador: la rotación sigue donde te quedaste, sin importar el día
+// Entrenador: días fijos (Lun Torso · Mar Pierna + saltos suaves · Jue Torso · Vie Pierna + agilidad)
 const gymWeek=()=>{const ws=wkStart(today()),we=addD(ws,6);return S.gym2.sessions.filter(x=>x.d>=ws&&x.d<=we).length;};
+const gymPlan=date=>{const n=GYM_DAY[dow(date)]||null;return n&&date>=RUN_FROM?n.replace(" suaves",""):n;};
+const runDay=date=>(dow(date)===3||dow(date)===6)&&date>=RUN_FROM;
+function nextGymName(){const d=today();for(let i=0;i<7;i++){const n=gymPlan(addD(d,i));if(n&&!(i===0&&S.gym2.sessions.some(x=>x.d===d)))return n;}return"";}
+function gymPhase(d){const w=Math.floor((pd(d)-pd(PLAN_START))/864e5/7)+1;
+  if(w<=0)return"";if(w<=2)return"Semana "+w+" de 4 · Reentrada (60%, 2–3 series, 3–4 reps de sobra)";
+  if(w===3)return"Semana 3 de 4 · Subida (75%)";if(w===4)return"Semana 4 de 4 · Subida (90%)";return"Rutina normal";}
 // descansas si hoy tiene tipo "descanso", o (sin tipo elegido) si hoy es tu día de descanso
 const restToday=()=>{const d=today(),t=S.dayType[d];return t?t==="descanso":restDay()!=null&&dow(d)===restDay();};
 function renderGym(){const d=today(),g2=S.gym2,rest=restToday();
-  const isGym=!rest&&occ(d).some(o=>o.ev.gym||/gym|torso|pierna/i.test(o.n));
-  const sess=g2.sessions.filter(x=>x.d===d).pop(),nx=ROT[g2.idx%4],x=gymWeek();
-  const cnt=x>=3?x+"/2 · +"+(x-2)+" extra 💪":x+"/2 esta semana";
+  const plan=gymPlan(d),isGym=!rest&&(!!plan||occ(d).some(o=>o.ev.gym||/gym|torso|pierna/i.test(o.n)));
+  const sess=g2.sessions.filter(x=>x.d===d).pop(),nm=plan||"Gym",x=gymWeek(),skipped=g2.skipD===d;
+  const cnt=x>=5?x+"/4 · +"+(x-4)+" extra 💪":x+"/4 esta semana";
   const box=$(isGym?"gymTop":"gymLow");$("gymTop").hidden=!isGym;$("gymLow").hidden=isGym;
-  box.className="block"+(isGym?" prom":"")+(x>=2?" okcard":"");
+  box.className="block"+(isGym?" prom":"")+(x>=4?" okcard":"");
+  const ph=gymPhase(d);
   box.innerHTML='<div class="block-h"><h2>🏋️ Entrenador</h2><span class="dur num">'+cnt+'</span></div>'+
+    (ph?'<p class="help" style="margin-bottom:8px">'+esc(ph)+'</p>':'')+
     (sess?'<div class="mini-row"><b>Hoy: '+esc(sess.t)+' ✓</b><button class="btn ghost sm" style="width:auto;padding:0 16px" data-gy="undo">Deshacer</button></div>'
-    :'<div class="mini-row"><span>Siguiente sesión: <b>'+esc(nx)+'</b></span><button class="btn sm" style="width:auto;padding:0 18px" data-gy="done">Hecho ✓</button></div><button class="link" data-gy="skip" style="margin-top:8px">Saltar</button>');
-  const rb=$("runCard");rb.hidden=!rest;
-  if(rest){const ran=g2.runs.includes(d);rb.innerHTML='<div class="mini-row"><div><h2>Hoy toca correr 🏃</h2><small class="sub">Día de descanso: sin gym</small></div><button class="btn sm'+(ran?" ok":"")+'" style="width:auto;padding:0 16px" data-run="1">Corrí ✓</button></div>';}}
+    :isGym?(skipped?'<div class="mini-row"><span>Hoy saltaste: <b>'+esc(nm)+'</b></span><button class="btn ghost sm" style="width:auto;padding:0 16px" data-gy="unskip">Deshacer</button></div>'
+      :'<div class="mini-row"><span>Hoy: <b>'+esc(nm)+'</b></span><button class="btn sm" style="width:auto;padding:0 18px" data-gy="done">Hecho ✓</button></div><button class="link" data-gy="skip" style="margin-top:8px">Saltar</button>')
+    :'<div class="mini-row"><span>Hoy: descanso · Siguiente: <b>'+esc(nextGymName())+'</b></span></div>')+
+    '<a class="link" href="'+ENTRENADOR+'" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px">Ver pesos sugeridos en Mi entrenador</a>';
+  const rb=$("runCard"),rn=runDay(d);rb.hidden=!rn;
+  if(rn){const ran=g2.runs.includes(d);rb.innerHTML='<div class="mini-row"><div><h2>Correr suave opcional 🏃</h2><small class="sub">Mié o sáb, 2–3 km</small></div><button class="btn sm'+(ran?" ok":"")+'" style="width:auto;padding:0 16px" data-run="1">Corrí ✓</button></div>';}}
 $("v-hoy").addEventListener("click",e=>{
   const r=e.target.closest("[data-run]");if(r){const g2=S.gym2,d=today(),i=g2.runs.indexOf(d);if(i<0){g2.runs.push(d);toast("Corriste hoy 🏃");}else g2.runs.splice(i,1);persist();renderHoy();return;}
   const b=e.target.closest("[data-gy]");if(!b)return;const g2=S.gym2,d=today(),k=b.dataset.gy;
-  if(k==="done"){const i=g2.idx;g2.sessions.push({d,t:ROT[i%4],i});g2.idx=i+1;L(d).done.entrene=true;persist();renderHoy();const st=dayStats(d);
-    if(st.k===st.n)celebrate("¡Día completo! 🎉");else toast(ROT[i%4]+" hecho 💪");}
-  else if(k==="undo"){let j=-1;g2.sessions.forEach((x,n)=>{if(x.d===d)j=n;});if(j<0)return;g2.sessions.splice(j,1);g2.idx=Math.max(0,g2.idx-1);
+  if(k==="done"){const t=gymPlan(d)||"Gym";g2.sessions.push({d,t,i:g2.idx});if(g2.skipD===d)delete g2.skipD;L(d).done.entrene=true;persist();renderHoy();const st=dayStats(d);
+    if(st.k===st.n)celebrate("¡Día completo! 🎉");else toast(t+" hecho 💪");}
+  else if(k==="undo"){let j=-1;g2.sessions.forEach((x,n)=>{if(x.d===d)j=n;});if(j<0)return;g2.sessions.splice(j,1);
     if(!g2.sessions.some(x=>x.d===d)&&S.log[d]&&S.log[d].done)S.log[d].done.entrene=false;persist();renderHoy();toast("Sesión deshecha");}
-  else if(k==="skip"){const old=ROT[g2.idx%4];g2.idx++;persist();renderHoy();toast("Saltaste "+old+". Sigue: "+ROT[g2.idx%4]);}});
+  else if(k==="skip"){g2.skipD=d;persist();renderHoy();toast("Saltaste hoy");}
+  else if(k==="unskip"){delete g2.skipD;persist();renderHoy();}});
 
 /* ---------- Cronómetro: guarda la hora de inicio, así sigue contando aunque cierres la app ---------- */
 let tmId=null,tmOpen=false,resetArmed=0,AC=null;
@@ -1344,7 +1357,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){tick();re
 setInterval(()=>{if(curView==="hoy")renderHoy();else if(curView==="sem"&&!openSheetId)renderSem();},60000);
 const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
 if(!standalone&&/iPhone|iPad/.test(navigator.userAgent))$("installTip").hidden=false;
-const APP_VER=11;
+const APP_VER=12;
 try{$("appVer").textContent="Versión "+APP_VER+" · "+location.host+location.pathname;}catch(e){}
 try{if("serviceWorker" in navigator&&window.isSecureContext){const had=!!navigator.serviceWorker.controller;let reloaded=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!had||reloaded)return;reloaded=true;location.reload();});navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(reg=>{document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){try{reg.update().catch(()=>{});}catch(e){}}});}).catch(()=>{});}}catch(e){}
 
@@ -1377,7 +1390,7 @@ function resumen(){const t=today(),ws=wkStart(t),g=S.log[t]||{};const en=S.engli
   const lh=habsOn(t).map(h=>({id:h.id,nombre:h.n,tipo:h.k,hecho:!!(g.done&&g.done[h.id])}));
   return{fecha:t,registroHoy:dayRow(t),hoy:agenda(t),manana:agenda(addD(t,1)),semana,semanaInicio:ws,habitos:{fecha:t,lista:lh,hechos:lh.filter(x=>x.hecho).length,total:lh.length},eventosHoy:occ(t).map(o=>({n:o.n,hora:fmtR(o.s,o.e),estado:o.st||""})),
     empleadosHoy:staffToday(t).map(x=>({empleado:x.n,hora:fmtT(x.t),que:x.what})),
-    empleados:staffPlan(),ultimoTemaIngles:en||null,entrenoHoy:!!(g.done&&g.done.entrene),siguienteSesion:ROT[S.gym2.idx%4],tipoDia:{hoy:S.dayType[t]||"",manana:S.dayType[addD(t,1)]||""},escuela:scSorted().filter(x=>x.st!=="ent").slice(0,15).map(x=>({materia:x.mat,tarea:x.t,entrega:x.due||"",hacer:x.plan||"",estado:ST_N[x.st]||"Pendiente"})),
+    empleados:staffPlan(),ultimoTemaIngles:en||null,entrenoHoy:!!(g.done&&g.done.entrene),siguienteSesion:nextGymName(),tipoDia:{hoy:S.dayType[t]||"",manana:S.dayType[addD(t,1)]||""},escuela:scSorted().filter(x=>x.st!=="ent").slice(0,15).map(x=>({materia:x.mat,tarea:x.t,entrega:x.due||"",hacer:x.plan||"",estado:ST_N[x.st]||"Pendiente"})),
     semanaStats:weekData(ws),libresProximaSemana:freeSlots(addD(ws,7)).map(({fecha,dia,hora,min})=>({fecha,dia,hora,min})),
     ultimaRevision:(S.reviews[Object.keys(S.reviews).sort().pop()]||{}).texto||null};}
 async function api(body){
