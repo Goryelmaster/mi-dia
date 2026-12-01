@@ -72,6 +72,16 @@ h2{font:700 18px/1.2 var(--round);margin:0}
 .tday .nm{flex:1;min-width:0}
 .tday .nm b{display:block;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tday .nm small{color:var(--ink-2);font-size:13px}
+.tday .nm small.sc2{display:block;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc .it{display:flex;align-items:center;gap:10px;flex:1;min-width:0;text-align:left;padding:2px 0}
+.sc .nm{flex:1;min-width:0}
+.sc .nm b{display:block;font-weight:600;font-size:15px}
+.sc .nm small{display:block;color:var(--ink-2);font-size:13px}
+.sc .nm small.mt{font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;font-weight:700}
+.sc .stt{font:600 12px var(--round);color:var(--ink-2);background:var(--paper);border-radius:10px;padding:5px 9px;flex:none}
+.sc.proc .stt{color:var(--ink);border:1px solid var(--leaf)}
+.sc.ent{opacity:.55}.sc.ent .nm b{text-decoration:line-through}
+.scadd{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
 .tday li.done .nm b{color:var(--ink-3);text-decoration:line-through}
 .tday li.miss .nm small{color:var(--coral)}
 .tday li.now .nm small{color:var(--ink);font-weight:600}
@@ -360,9 +370,12 @@ textarea.input{min-height:96px;resize:vertical;font:15px/1.4 var(--sans)}
     <section class="block" id="dtCard" hidden></section>
     <section class="block" id="runCard" hidden></section>
     <section class="block" id="gymTop" hidden></section>
-    <section class="block" id="workCard" hidden></section>
     <section class="block legacy" id="legacyCard" hidden><div class="block-h"><h2>Tus datos viejos del gym</h2></div><p>El gym, la carrera, el peso y la cintura ahora viven en Mi entrenador. Guardé tus registros aparte: bájalos y pásalos por AirDrop a tu Mac (carpeta respaldos-entrenador).</p><button class="btn sm" id="legacyBtn">Guardar datos del entrenador</button></section>
     <section class="block" id="dayBlock"><div class="block-h"><h2>Tu día</h2><button class="link" id="goWeek">Ver semana</button></div><ul class="ag tday" id="dayList"></ul></section>
+    <section class="block" id="schoolBlock"><div class="block-h"><h2>Pendientes de la escuela</h2></div>
+      <div class="scadd"><div class="row2"><input class="input" id="scMat" maxlength="40" placeholder="Materia" autocomplete="off" aria-label="Materia"><input class="input" id="scT" maxlength="100" placeholder="Tarea" autocomplete="off" aria-label="Tarea"></div>
+      <div class="row2"><label class="field"><span>Entrega (opcional)</span><input class="input num" id="scDue" type="date"></label><button class="btn sm" id="scAdd" style="align-self:end">Agregar</button></div></div>
+      <ul class="ag sc-list" id="schoolList"></ul><button class="link" id="schoolMore" hidden style="margin-top:8px"></button></section>
     <section class="block" id="staffToday" hidden><div class="block-h"><h2>Mis empleados hoy</h2><button class="link" id="staffEdit">Horarios</button></div><ul class="ag staff" id="staffList"></ul></section>
     <section class="block" id="enToday" hidden></section>
     <section class="block" id="gymLow" hidden></section>
@@ -407,9 +420,6 @@ textarea.input{min-height:96px;resize:vertical;font:15px/1.4 var(--sans)}
     <section class="block" id="miSemana" style="display:flex;flex-direction:column;gap:12px">
       <h2>Mi semana</h2>
       <div class="field"><span>Día de descanso</span><div class="wdays" id="restDays"></div></div>
-      <label class="field"><span>Horas normales por turno</span><input class="input num" id="shiftH" type="number" min="1" max="16" step="0.5" inputmode="decimal"></label>
-      <label class="field"><span>Ajuste del banco de horas (minutos, puede ser negativo)</span><input class="input num" id="bankAdj" type="number" step="5" inputmode="numeric"></label>
-      <p class="help num" id="bankTxt"></p>
       <div class="row2"><label class="field"><span>Dormir a las</span><input class="input num" id="sleepBed" type="time"></label><label class="field"><span>Levantarme a las</span><input class="input num" id="sleepWake" type="time"></label></div>
     </section>
     <section id="staffSec"><h2 style="margin-bottom:6px">Mis empleados</h2><p class="help" style="margin-bottom:10px">Tus agentes de Claude y a qué hora trabajan. Toca uno para cambiar su horario.</p><div class="list" id="staffAj"></div></section>
@@ -436,6 +446,7 @@ textarea.input{min-height:96px;resize:vertical;font:15px/1.4 var(--sans)}
       <p class="help" style="margin-bottom:10px">Tus datos se guardan primero en este celular y, si conectas la nube, se suben solos a tu Google Drive (carpeta Datos apps). Igual puedes guardar un respaldo en Archivos.</p>
       <div class="list">
         <button class="row" id="bkSave"><span>Guardar respaldo<small id="bkLast">Nunca has hecho uno</small></span><span class="go">›</span></button>
+        <button class="row" id="bkOld" hidden><span>Descargar respaldo de antes de la v11<small>Tus datos tal como estaban antes de actualizar</small></span><span class="go">›</span></button>
         <label class="row" style="cursor:pointer"><span>Cargar un respaldo<small>Reemplaza lo que hay en este celular</small></span><span class="go">›</span><input type="file" id="bkLoad" accept=".json,application/json" hidden></label>
         <button class="row" id="legacyRow" hidden><span>Datos viejos del entrenador<small>Gym, carreras, peso y cintura de antes</small></span><span class="go">›</span></button>
         <a class="row" id="coachRow" target="_blank" rel="noopener"><span>Abrir Mi entrenador<small>Tu rutina, carreras y peso</small></span><span class="go">↗</span></a>
@@ -527,6 +538,20 @@ textarea.input{min-height:96px;resize:vertical;font:15px/1.4 var(--sans)}
   <button class="btn" id="sfSave">Guardar horario</button>
 </section>
 
+<!-- Pendiente de la escuela -->
+<section class="sheet" id="scSheet" role="dialog" aria-modal="true" aria-label="Pendiente de la escuela" aria-hidden="true" style="max-height:92vh;overflow-y:auto">
+  <div class="grab"></div>
+  <h2>Pendiente de la escuela</h2>
+  <label class="field"><span>Materia</span><input class="input" id="scEMat" maxlength="40" autocomplete="off"></label>
+  <label class="field"><span>Tarea</span><input class="input" id="scET" maxlength="100" autocomplete="off"></label>
+  <div class="row2"><label class="field"><span>Entrega</span><input class="input num" id="scEDue" type="date"></label><label class="field"><span>Hacer</span><input class="input num" id="scEPlan" type="date"></label></div>
+  <div class="field"><span>Estado</span><div class="chips" id="scESt"></div></div>
+  <div class="field"><span id="scBlkLbl">Mandar a un bloque</span><select class="input" id="scBlk"></select><p class="help" id="scBlkNow"></p></div>
+  <div class="row2"><button class="btn ghost sm" id="scSend">Mandar a este bloque</button><button class="btn ghost sm" id="scUnsend" hidden>Quitar del bloque</button></div>
+  <button class="btn" id="scSave">Guardar</button>
+  <button class="btn ghost" id="scDel" style="color:var(--coral)">Borrar</button>
+</section>
+
 <!-- Revisión del domingo -->
 <section class="sheet" id="rvSheet" role="dialog" aria-modal="true" aria-label="Revisión del domingo" aria-hidden="true">
   <div class="grab"></div>
@@ -584,7 +609,7 @@ function blank(){return{habits:[
   ...HYG(),
   {id:"dormir",n:"Cerrar a tiempo",em:"🌙",k:"check"}
  ],log:{},events:[],st:{},planned:{},english:[],staff:STAFF0(),reviews:{},settings:{close:"23:15",theme:"menta",restDay:null,shiftH:8,bankAdj:0,sleepBed:"23:15",sleepWake:"06:15"},lastBackup:null,trainerArchive:null,
- dayType:{},tplEx:{},gym2:{idx:0,sessions:[],runs:[]},schemaV:2};}
+ dayType:{},tplEx:{},gym2:{idx:0,sessions:[],runs:[]},school:[],schemaV:3};}
 // Hábitos de higiene fijos (no se pueden borrar, sí renombrar)
 function HYG(since){const x=(id,n,em)=>{const h={id,n,em,k:"check",fixed:true};if(since)h.since=since;return h;};
   return[x("banio","Bañarme","🚿"),x("dientesam","Dientes en la mañana","🪥"),x("dientespm","Dientes en la noche","🪥"),x("ropa","Dejar lista la ropa de mañana","👕")];}
@@ -626,7 +651,7 @@ function migrate(d){
   // higiene fija: se agrega solo si falta (since: hoy, para no romper rachas pasadas)
   HYG(today()).forEach(h=>{if(!d.habits.some(x=>x.id===h.id)){const i=d.habits.findIndex(x=>x.id==="dormir");d.habits.splice(i<0?d.habits.length:i,0,h);}});
   // campos nuevos (solo se agregan, nunca se borra nada)
-  d.dayType=d.dayType||{};d.tplEx=d.tplEx||{};
+  d.dayType=d.dayType||{};d.tplEx=d.tplEx||{};d.school=Array.isArray(d.school)?d.school:[];
   const g2=d.gym2||{};d.gym2={...g2,idx:Math.max(0,+g2.idx||0),sessions:Array.isArray(g2.sessions)?g2.sessions:[],runs:Array.isArray(g2.runs)?g2.runs:[]};
   if(v0<2){ // una sola vez
     if(d.settings.close==="22:30")d.settings.close="23:15";
@@ -634,10 +659,33 @@ function migrate(d){
     const y=addD(today(),-1);
     d.events.forEach(ev=>{if(ev.rep&&ev.rep.length&&!ev.off&&/gym|torso|pierna|entren|ingl[eé]s/i.test(ev.n||"")){ev.until=y;ev.off=true;}});
   }
-  d.schemaV=2;
+  if(v0<3){ // una sola vez (v11): se quita el trabajo de mesero y las plantillas viejas; nada del historial se borra
+    const t=today(),y=addD(t,-1),isW=ev=>!!(ev.work||/^trabajo/i.test(ev.n||""));
+    Object.keys(d.dayType||{}).forEach(dt=>{if(dt>=t&&["escuela","sinesc","sabado","descanso"].includes(d.dayType[dt]))clearTplIn(d,dt);});
+    d.events.forEach(ev=>{if(ev.rep&&ev.rep.length&&!ev.off&&isW(ev)){if(!ev.until||ev.until>y)ev.until=y;ev.off=true;}});
+    d.events=d.events.filter(ev=>{if(!ev.rep&&!ev.tpl&&ev.d&&ev.d>=t&&isW(ev)){delete d.st[ev.d+"|"+ev.id];return false;}return true;});
+    if(!d.schoolSeed){d.schoolSeed=1;d.school=d.school.concat(SCHOOL_SEED());}
+  }
+  d.schemaV=3;
   return d;
 }
-let S;try{S=JSON.parse(localStorage.getItem(KEY))||blank();}catch(e){S=blank();}
+// Quita los bloques de plantilla de un día (sobre los datos que se le pasen) y regresa los repetitivos que habíamos apagado
+function clearTplIn(d,date){
+  d.events=d.events.filter(ev=>{if(ev.tpl&&ev.d===date){delete d.st[date+"|"+ev.id];return false;}return true;});
+  ((d.tplEx||{})[date]||[]).forEach(id=>{const ev=d.events.find(x=>x.id===id);if(ev&&ev.ex)delete ev.ex[date];});
+  if(d.tplEx)delete d.tplEx[date];delete d.dayType[date];}
+// Carga inicial de pendientes (Lectura Musical)
+function SCHOOL_SEED(){const M="Lectura Musical",o=[];let n=0;const add=(t,due,plan)=>o.push({id:"seed"+(++n),mat:M,t,due,plan,st:"pend",blk:null});
+  [["Armaduras ¿qué son y para qué sirven?","2026-12-01"],["Círculo de Quintas","2026-12-02"],["Ejercicio de Armaduras y Tonalidades","2026-12-03"],["Ejercicio de Escalas Mayores y Menores","2026-12-04"],["Examen #4 Lectura de Clave de Fa","2026-12-05"],["Armonización de Escala Mayor y sus 3 Relativos Menores","2026-12-06"],["Db mayor armonizada a 3 y 4 voces","2026-12-06"]].forEach(([t,p])=>add(t,"",p));
+  [["Reporte de lectura clave de sol #1","12-07"],["Reporte de lectura clave de sol #2","12-07"],["Reporte de lectura clave de sol #3","12-08"],["Reporte de lectura clave de sol #4","12-09"],
+   ["Reporte de lectura clave de fa #1","12-10"],["Reporte de lectura clave de fa #2","12-10"],["Reporte de lectura clave de fa #3","12-11"],["Reporte de lectura clave de fa #4","12-12"],
+   ["Reporte de Rítmica y Métrica (Baqueiro Foster) #1","12-13"],["Reporte de Rítmica y Métrica (Baqueiro Foster) #2","12-13"],["Reporte de Rítmica y Métrica (Baqueiro Foster) #3","12-14"],["Reporte de Rítmica y Métrica (Baqueiro Foster) #4","12-15"],["Reporte de Rítmica y Métrica (Baqueiro Foster) #5","12-16"]].forEach(([t,p])=>add(t,"2026-12-18","2026-"+p));
+  return o;}
+// Respaldo automático: antes de migrar, guarda tal cual los datos de la versión anterior (solo una vez)
+try{if(!localStorage.getItem("mi-dia:respaldo-v10")){const raw=localStorage.getItem(KEY);
+  if(raw){let v=1;try{v=(JSON.parse(raw)||{}).schemaV||1;}catch(e){}
+    if(v<3)localStorage.setItem("mi-dia:respaldo-v10",JSON.stringify({at:new Date().toISOString(),raw}));}}}catch(e){}
+let S;try{S=JSON.parse(localStorage.getItem(KEY))||{...blank(),schemaV:2};}catch(e){S={...blank(),schemaV:2};}
 S=migrate(S);
 var cloudReady=false; // se activa cuando ya cargó la parte de la nube
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
@@ -683,37 +731,35 @@ function moveOcc(o,date,s,e){
   delete S.st[o.k];persist();renderAll();toast("Movido a "+dLabel(date).toLowerCase()+", "+fmtR(s,e));}
 
 /* ---------- Tipo de día (plantillas), banco de horas y entrenador flexible ---------- */
-const isWork=o=>!!(o.ev.work||/^trabajo/i.test(o.n));
 const restDay=()=>{const r=S.settings.restDay;return r==null||r===""?null:+r;};
 // Bloques: [inicio, fin, nombre, color, banderas]. Todo parte de la hora en minutos desde medianoche.
-const T_PRE=[[375,420,"Levantarme, bañarme y desayunar","mango"]];
-const T_POST=[[720,780,"Comer y camión","pizarra"],[780,1260,"Trabajo","hoja",{work:true}],[1260,1320,"Camión · tareas cortas en el celular","pizarra"],[1320,1350,"Cenar y dejar lista la ropa","mango"],[1350,1365,"Revisar Mi día y Mi dinero","cielo"],[1395,1410,"Dormir","uva"]];
+const T_A=[420,480,"Despertar y aseo","mango"],T_END=[[1350,1365,"Cerrar pantallas","pizarra"],[1380,1395,"Dormir","uva"]];
 const TPL={
-  escuela:{n:"Escuela + trabajo",em:"🏫",short:"Escuela",b:[...T_PRE,[420,720,"Escuela","cielo"],...T_POST]},
-  sinesc:{n:"Sin escuela + trabajo",em:"🏋️",short:"Sin escuela",b:[...T_PRE,[480,600,"Gym","coral",{gym:true}],[600,720,"Libre o proyecto","uva"],...T_POST]},
-  sabado:{n:"Sábado inglés + trabajo",em:"🇺🇸",short:"Sábado inglés",b:[...T_PRE,[420,720,"Inglés","cielo"],...T_POST]},
-  descanso:{n:"Descanso",em:"🌿",short:"Descanso",b:[[480,540,"Correr","hoja",{run:true}],[1080,1125,"Revisión de la semana","uva"],[1395,1410,"Dormir","uva"]]}};
+  clientes:{n:"Día Clientes",em:"💼",short:"Clientes",b:[T_A,[480,570,"Gym","coral",{gym:true}],[600,780,"Bloque de clientes (sin celular)","hoja"],[780,840,"Comida","mango"],[840,960,"Clientes / pendientes con mi papá","hoja"],[960,1005,"Práctica de instrumento","uva"],[1020,1110,"Tareas de la escuela","cielo"],...T_END]},
+  ingles:{n:"Día Inglés",em:"🇺🇸",short:"Inglés",b:[T_A,[480,600,"Clase de inglés","cielo"],[630,720,"Gym","coral",{gym:true}],[720,780,"Comida","mango"],[780,960,"Clientes","hoja"],[960,1005,"Práctica de instrumento","uva"],[1020,1110,"Tareas de la escuela","cielo"],...T_END]},
+  creativo:{n:"Día Creativo",em:"🎬",short:"Creativo",b:[T_A,[480,555,"Gym o correr suave","coral",{gym:true}],[600,780,"Editar reels / contenido","mango"],[780,840,"Comida","mango"],[840,960,"Práctica larga de música","uva"],[1020,1080,"Tareas ligeras","cielo"],...T_END]},
+  iglesia:{n:"Jueves Iglesia",em:"⛪",short:"Iglesia",b:[T_A,[480,570,"Gym","coral",{gym:true}],[600,840,"Clientes","hoja"],[840,900,"Comida","mango"],[900,1005,"Tareas de la escuela","cielo"],[1020,1080,"Arreglarme","mango"],[1080,1230,"Iglesia","uva"],...T_END]},
+  descanso:{n:"Domingo Descanso",em:"🌿",short:"Descanso",b:[[1020,1080,"Revisión de la semana (dinero + proyectos + plan)","uva"],[1080,1110,"Armar el lunes","cielo"],...T_END]}};
 const TPL_DUP=/escuela|clase|trabajo|chamba|gym|torso|pierna|ingl[eé]s/i;
 // Quita los bloques de plantilla de ese día y regresa los eventos que se repiten que habíamos apagado
-function clearTpl(date){
-  S.events=S.events.filter(ev=>{if(ev.tpl&&ev.d===date){delete S.st[date+"|"+ev.id];return false;}return true;});
-  (S.tplEx[date]||[]).forEach(id=>{const ev=S.events.find(x=>x.id===id);if(ev&&ev.ex)delete ev.ex[date];});
-  delete S.tplEx[date];delete S.dayType[date];}
+function clearTpl(date){clearTplIn(S,date);}
 function setDayType(date,type){
   clearTpl(date);
   if(TPL[type]){S.dayType[date]=type;
     // para no duplicar: apaga solo ese día los eventos repetidos parecidos (y anota cuáles, para poder regresarlos)
     const ex=[];occ(date).forEach(o=>{if(o.rep&&TPL_DUP.test(o.n)){o.ev.ex=o.ev.ex||{};o.ev.ex[date]=1;ex.push(o.ev.id);}});
     if(ex.length)S.tplEx[date]=ex;
-    TPL[type].b.forEach(([s,e,n,c,fl])=>S.events.push({id:uid(),n,c,s,e,d:date,tpl:type,...(fl||{})}));}
+    TPL[type].b.forEach(([s,e,n,c,fl])=>S.events.push({id:uid(),n,c,s,e,d:date,tpl:type,...(fl||{})}));
+    if(dow(date)===2||dow(date)===5)S.events.push({id:uid(),n:"Ir con mis abuelos",c:"hoja",s:1140,e:1260,d:date,tpl:type});}
   persist();renderAll();}
-// Sugerido: el día de descanso, luego sábado, si no escuela
-function suggestType(date){const w=dow(date);return restDay()!=null&&w===restDay()?"descanso":w===6?"sabado":"escuela";}
+// Sugerido: tu día de descanso, y si no, según el día de la semana
+const SUG=["descanso","clientes","ingles","creativo","iglesia","clientes","creativo"];
+function suggestType(date){const w=dow(date);return restDay()!=null&&w===restDay()?"descanso":SUG[w];}
 function dtBlock(date,title){const cur=S.dayType[date],sug=suggestType(date);
   return '<div class="block-h"><h2>'+title+'</h2>'+(cur?'<button class="link" data-dt="" data-dd="'+date+'">Quitar</button>':'')+'</div>'+
-    (cur?'<p class="help" style="margin-bottom:10px">'+esc(dLabel(date))+': '+esc(TPL[cur].n)+' · listo</p>':'')+
+    (cur?'<p class="help" style="margin-bottom:10px">'+esc(dLabel(date))+': '+esc(TPL[cur]?TPL[cur].n:cur)+' · listo</p>':'')+
     '<div class="chips">'+Object.keys(TPL).map(k=>'<button class="chip'+(cur===k?" on":"")+'" data-dt="'+k+'" data-dd="'+date+'" aria-pressed="'+(cur===k)+'">'+TPL[k].em+" "+TPL[k].short+(sug===k&&cur!==k?'<small>Sugerido</small>':'')+'</button>').join("")+'</div>'+
-    (cur==="descanso"?'<p class="help" style="margin-top:8px">Sin horario rígido: tiempo libre</p>':'');}
+    '<p class="help" style="margin-top:8px">Se carga la plantilla y puedes editar cada bloque.</p>';}
 function dtClick(e){const b=e.target.closest("[data-dt]");if(!b)return;const date=b.dataset.dd,k=b.dataset.dt;
   if(k&&S.dayType[date]===k){toast("Ya está así");return;}
   setDayType(date,k);toast(k?dLabel(date)+": "+TPL[k].n+" · listo":"Quité el tipo de día");}
@@ -722,32 +768,12 @@ $("dtCard").addEventListener("click",dtClick);$("dtSem").addEventListener("click
 function renderDt(){const d=today(),nm=nowMin(),tom=nm>=18*60,tg=tom?addD(d,1):S.dayType[d]?null:d;
   $("dtCard").hidden=!tg;if(tg)$("dtCard").innerHTML=dtBlock(tg,tom?"¿Cómo será mañana?":"¿Cómo será hoy?");}
 
-// Banco de horas: (salida − entrada − horas normales) de cada bloque de trabajo hasta hoy, + ajuste manual.
-// Los eventos de una vez se cuentan todos; los que se repiten se cuentan con occ() en los últimos 120 días.
-function bankMin(){const t=today(),sh=(+S.settings.shiftH||8)*60;let sum=0;
-  S.events.forEach(ev=>{if(!ev.rep&&ev.d&&ev.d<=t&&(ev.work||/^trabajo/i.test(ev.n||"")))sum+=ev.e-ev.s-sh;});
-  if(S.events.some(ev=>ev.rep&&(ev.work||/^trabajo/i.test(ev.n||""))))for(let i=0;i<120;i++)occ(addD(t,-i)).forEach(o=>{if(o.rep&&isWork(o))sum+=o.e-o.s-sh;});
-  return sum+(Math.round(+S.settings.bankAdj)||0);}
-const fmtBank=m=>m===0?"0":(m>0?"+":"−")+fmtDur(Math.abs(m));
-function renderWork(force){const box=$("workCard"),d=today(),o=occ(d).find(isWork);box.hidden=!o;if(!o)return;
-  if(!force&&box.contains(document.activeElement))return;
-  const hm=m=>hhmm(Math.min(m,1440));
-  box.innerHTML='<div class="block-h"><h2>💼 Trabajo</h2><span class="dur num">Banco de horas: '+fmtBank(bankMin())+'</span></div><div class="row2"><label class="field"><span>Entrada</span><input class="input num" type="time" step="300" id="wkIn" value="'+hm(o.s)+'"></label><label class="field"><span>Salida</span><input class="input num" type="time" step="300" id="wkOut" value="'+hm(o.e)+'"></label></div>';}
-$("workCard").addEventListener("change",e=>{if(e.target.id!=="wkIn"&&e.target.id!=="wkOut")return;const d=today(),o=occ(d).find(isWork);if(!o)return;
-  let s=t2m($("wkIn").value),en=t2m($("wkOut").value);if(s==null||en==null){renderWork(true);return;}
-  s=Math.round(s/5)*5;en=Math.round(en/5)*5;if(en===0&&s>0)en=DAY1;
-  s=Math.max(DAY0,Math.min(s,DAY1-5));en=Math.min(DAY1,en);
-  if(en<=s){toast("La salida debe ser después de la entrada");renderWork(true);return;}
-  if(o.rep){o.ev.ex=o.ev.ex||{};o.ev.ex[d]=1;const ne={id:uid(),n:o.n,c:o.c,s,e:en,d,src:o.ev.id,work:true};S.events.push(ne);if(S.st[o.k])S.st[d+"|"+ne.id]=S.st[o.k];delete S.st[o.k];}
-  else{o.ev.s=s;o.ev.e=en;}
-  persist();renderAll();renderWork(true);toast("Trabajo: "+fmtR(s,en));});
-
 // Entrenador: la rotación sigue donde te quedaste, sin importar el día
 const gymWeek=()=>{const ws=wkStart(today()),we=addD(ws,6);return S.gym2.sessions.filter(x=>x.d>=ws&&x.d<=we).length;};
 // descansas si hoy tiene tipo "descanso", o (sin tipo elegido) si hoy es tu día de descanso
 const restToday=()=>{const d=today(),t=S.dayType[d];return t?t==="descanso":restDay()!=null&&dow(d)===restDay();};
-function renderGym(){const d=today(),g2=S.gym2,rest=restToday(),dt=S.dayType[d];
-  const isGym=!rest&&(dt==="sinesc"||occ(d).some(o=>o.ev.gym||/gym|torso|pierna/i.test(o.n)));
+function renderGym(){const d=today(),g2=S.gym2,rest=restToday();
+  const isGym=!rest&&occ(d).some(o=>o.ev.gym||/gym|torso|pierna/i.test(o.n));
   const sess=g2.sessions.filter(x=>x.d===d).pop(),nx=ROT[g2.idx%4],x=gymWeek();
   const cnt=x>=3?x+"/2 · +"+(x-2)+" extra 💪":x+"/2 esta semana";
   const box=$(isGym?"gymTop":"gymLow");$("gymTop").hidden=!isGym;$("gymLow").hidden=isGym;
@@ -834,13 +860,13 @@ function renderHoy(){
   const tm=addD(d,1),nm=nowMin();$("planCard").hidden=nm<20*60+30;
   if(nm>=20*60+30){const ready=!!S.planned[tm],ol=occ(tm);$("planCard").classList.toggle("ready",ready);
     $("planCard").innerHTML='<span class="ic">'+(ready?"☀️":"🌅")+'</span><span><b>'+(ready?"Mañana listo ✓":"¿Ya armaste tu mañana?")+'</b><small>'+(ready?ol.length+(ol.length===1?" evento":" eventos")+" · "+fmtDur(freeMin(tm,ol))+" libres":"Te toma 2 minutos. Tus eventos que se repiten ya están puestos.")+'</small></span><span class="go">›</span>';}
-  renderDt();renderWork();renderGym();
+  renderDt();renderGym();
   // datos viejos del entrenador
   const ta=S.trainerArchive;$("legacyCard").hidden=!(ta&&!ta.exported);
   // tu día
   const list=occ(d);
   $("dayList").innerHTML=list.map(o=>{const now=nm>=o.s&&nm<o.e;
-    return '<li class="'+(o.st||"")+(now&&!o.st?" now":"")+'" style="--c:'+COLORS[o.c]+'"><button class="it" data-k="'+o.k+'"><span class="t num">'+fmtM(o.s,false)+'</span><span class="bar"></span><span class="nm"><b>'+esc(o.n)+'</b><small class="num">'+(o.st==="miss"?"No lo hice":now&&!o.st?"Ahora · hasta "+fmtM(o.e):fmtR(o.s,o.e))+'</small></span></button><button class="mini" data-done="'+o.k+'" aria-label="Marcar '+esc(o.n)+' como hecho" aria-pressed="'+(o.st==="done")+'">'+ICON.check+'</button></li>';}).join("")
+    return '<li class="'+(o.st||"")+(now&&!o.st?" now":"")+'" style="--c:'+COLORS[o.c]+'"><button class="it" data-k="'+o.k+'"><span class="t num">'+fmtM(o.s,false)+'</span><span class="bar"></span><span class="nm"><b>'+esc(o.n)+'</b><small class="num">'+(o.st==="miss"?"No lo hice":now&&!o.st?"Ahora · hasta "+fmtM(o.e):fmtR(o.s,o.e))+'</small>'+S.school.filter(x=>x.st!=="ent"&&x.blk&&x.blk.d===d&&x.blk.ev===o.ev.id).map(x=>'<small class="sc2">📚 '+esc(x.t)+'</small>').join("")+'</span></button><button class="mini" data-done="'+o.k+'" aria-label="Marcar '+esc(o.n)+' como hecho" aria-pressed="'+(o.st==="done")+'">'+ICON.check+'</button></li>';}).join("")
     ||'<li class="empty" style="display:block">Tu día está libre. Toca + para poner dónde tienes que estar.</li>';
   const libres=freeGaps(d,list,null,Math.max(DAY0,nm)).reduce((a,x)=>a+x.e-x.s,0);
   $("dayBlock").querySelector("h2").textContent=nm<DAY1?"Tu día · "+fmtDur(libres)+" libres":"Tu día";
@@ -858,9 +884,45 @@ function renderHoy(){
       return '<li class="hb'+(done?" done":"")+'" data-id="'+h.id+'"><span class="em">'+h.em+'</span><span class="tx"><b>'+esc(h.n)+'</b><small>'+(done?n+(n===1?" cosa hoy":" cosas hoy"):"Hoy estoy agradecido por…")+'</small></span><span class="acts"><button class="openapp" data-g="1">'+(done?"Ver":"Escribir")+'</button><span class="chk ro" aria-hidden="true">'+ICON.check+'</span></span></li>';}
     const link=h.id==="entrene"?'<a class="openapp" href="'+ENTRENADOR+'" target="_blank" rel="noopener">Abrir</a>':'';
     return '<li class="hb'+(done?" done":"")+'" data-id="'+h.id+'"><span class="em">'+h.em+'</span><span class="tx"><b>'+esc(h.n)+(h.id==="entrene"&&done?" ✓":"")+'</b><small>'+(done?"Hecho":h.id==="entrene"?"Tu rutina está en Mi entrenador":"Toca para marcar")+'</small></span><span class="acts">'+link+'<button class="chk" data-c="'+h.id+'" aria-label="Marcar '+esc(h.n)+'" aria-pressed="'+done+'">'+ICON.check+'</button></span></li>';}).join("")||'<li class="empty">Toca + para agregar tu primer hábito.</li>';
-  renderStaffToday();renderCk();
+  renderSchool();renderStaffToday();renderCk();
   paintTimer();
 }
+
+/* ---------- Pendientes de la escuela ---------- */
+const ST_N={pend:"Pendiente",proc:"En proceso",ent:"Entregado"};
+const dShort=s=>{const d=pd(s);return DN[d.getDay()].slice(0,3)+" "+d.getDate()+" "+d.toLocaleDateString("es-MX",{month:"short"}).replace(".","");};
+function scSorted(){const k=x=>x.due||x.plan||"9999",pk=x=>x.plan||"9999";
+  return S.school.map((x,i)=>({x,i})).sort((a,b)=>{const ea=a.x.st==="ent",eb=b.x.st==="ent";if(ea!==eb)return ea?1:-1;
+    const ka=k(a.x),kb=k(b.x);if(ka!==kb)return ka<kb?-1:1;const pa=pk(a.x),pb=pk(b.x);if(pa!==pb)return pa<pb?-1:1;return a.i-b.i;}).map(o=>o.x);}
+let schoolAll=false,SC=null,SCST="pend";
+function renderSchool(){const list=scSorted(),vis=schoolAll?list:list.slice(0,6);
+  $("schoolList").innerHTML=vis.map(x=>'<li class="sc '+x.st+'"><button class="it" data-sc="'+esc(x.id)+'"><span class="nm"><small class="mt">'+esc(x.mat)+'</small><b>'+esc(x.t)+'</b>'+(x.due||x.plan?'<small class="num">'+(x.due?"Entrega: "+dShort(x.due):"")+(x.due&&x.plan?" · ":"")+(x.plan?"Hacer: "+dShort(x.plan):"")+'</small>':'')+'</span><span class="stt">'+(ST_N[x.st]||ST_N.pend)+'</span></button></li>').join("")||'<li class="empty" style="display:block">Sin pendientes. Agrega el primero arriba.</li>';
+  const mb=$("schoolMore");mb.hidden=list.length<=6;mb.textContent=schoolAll?"Ver menos":"Ver todos ("+list.length+")";}
+$("schoolMore").onclick=()=>{schoolAll=!schoolAll;renderSchool();};
+$("scAdd").onclick=()=>{const t=$("scT").value.trim();if(!t){toast("Escribe la tarea");return;}
+  S.school.push({id:uid(),mat:$("scMat").value.trim()||"General",t,due:$("scDue").value||"",plan:"",st:"pend",blk:null});
+  $("scT").value="";$("scDue").value="";persist();renderSchool();toast("Pendiente agregado");};
+$("scT").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("scAdd").click();}});
+$("schoolList").addEventListener("click",e=>{const b=e.target.closest("[data-sc]");if(b)openSc(b.dataset.sc);});
+function scDate(){return $("scEPlan").value||today();}
+function paintScBlk(){const x=S.school.find(z=>z.id===SC);if(!x)return;const date=scDate(),list=occ(date);
+  $("scBlkLbl").textContent="Mandar a un bloque · "+dLabel(date);
+  $("scBlk").innerHTML=list.length?list.map(o=>'<option value="'+esc(o.ev.id)+'"'+(x.blk&&x.blk.d===date&&x.blk.ev===o.ev.id?" selected":"")+'>'+esc(fmtR(o.s,o.e)+" · "+o.n)+'</option>').join(""):'<option value="">No hay bloques ese día</option>';
+  $("scSend").disabled=!list.length;
+  const cur=x.blk&&S.events.find(v=>v.id===x.blk.ev);
+  $("scBlkNow").textContent=cur?"Ahora está en: "+cur.n+" · "+dLabel(x.blk.d):"Todavía no está en ningún bloque.";$("scUnsend").hidden=!x.blk;}
+function paintScSt(){$("scESt").innerHTML=Object.keys(ST_N).map(k=>'<button class="chip'+(SCST===k?" on":"")+'" data-ss="'+k+'" aria-pressed="'+(SCST===k)+'">'+ST_N[k]+'</button>').join("");}
+function openSc(id){const x=S.school.find(z=>z.id===id);if(!x)return;SC=id;SCST=x.st||"pend";
+  $("scEMat").value=x.mat;$("scET").value=x.t;$("scEDue").value=x.due||"";$("scEPlan").value=x.plan||"";paintScSt();paintScBlk();showSheet("scSheet");}
+$("scESt").addEventListener("click",e=>{const b=e.target.closest("[data-ss]");if(b){SCST=b.dataset.ss;paintScSt();}});
+$("scEPlan").addEventListener("change",paintScBlk);
+function scApply(x){const t=$("scET").value.trim();if(!t){toast("Escribe la tarea");return false;}
+  x.mat=$("scEMat").value.trim()||"General";x.t=t;x.due=$("scEDue").value||"";x.plan=$("scEPlan").value||"";x.st=SCST;return true;}
+$("scSave").onclick=()=>{const x=S.school.find(z=>z.id===SC);if(!x)return closeSheets();if(scApply(x))saved("Pendiente guardado");};
+$("scSend").onclick=()=>{const x=S.school.find(z=>z.id===SC);if(!x)return closeSheets();const ev=$("scBlk").value;if(!ev){toast("No hay bloques ese día");return;}
+  if(!scApply(x))return;const date=scDate();x.blk={d:date,ev};const e=S.events.find(v=>v.id===ev);saved("Mandado a "+(e?e.n:"el bloque"));};
+$("scUnsend").onclick=()=>{const x=S.school.find(z=>z.id===SC);if(!x)return closeSheets();x.blk=null;saved("Quitado del bloque");};
+$("scDel").onclick=()=>{if(!confirmTwice($("scDel"),"Toca otra vez para borrar el pendiente"))return;S.school=S.school.filter(z=>z.id!==SC);saved("Pendiente borrado");};
 
 /* ---------- Check-in: sueño, ánimo y agradecimiento ---------- */
 const MOODS=[["😣","Muy mal"],["😕","Mal"],["😐","Normal"],["🙂","Bien"],["😄","Muy bien"]];
@@ -986,7 +1048,7 @@ function newEvFor(date){let near=date===today()?Math.ceil(nowMin()/15)*15:9*60;n
 function openLog(date){const n=date===today()?Math.min(DAY1,Math.max(DAY0+60,Math.floor(nowMin()/5)*5)):13*60;openEv({mode:"log",date,s:n-60,e:n});}
 
 /* ---------- Hojas ---------- */
-const SHEETS=["addSheet","hSheet","evSheet","actSheet","mvSheet","askSheet","staffSheet","rvSheet"];
+const SHEETS=["addSheet","hSheet","evSheet","actSheet","mvSheet","askSheet","staffSheet","rvSheet","scSheet"];
 let openSheetId=null;
 function showSheet(id){SHEETS.forEach(s=>{const el=$(s),on=s===id;el.classList.toggle("open",on);el.setAttribute("aria-hidden",String(!on));});$("scrim").classList.add("open");openSheetId=id;$(id).scrollTop=0;}
 function closeSheets(){SHEETS.forEach(s=>{$(s).classList.remove("open");$(s).setAttribute("aria-hidden","true");});$("scrim").classList.remove("open");openSheetId=null;}
@@ -1099,8 +1161,8 @@ function renderAj(){
   $("habitList").innerHTML=S.habits.map(h=>'<button class="row" data-h="'+h.id+'"><span>'+h.em+' '+esc(h.n)+'<small>'+(h.k==="timer"?h.min+" min con cronómetro":h.k==="grat"?"Fijo · se marca al escribir en Hoy":h.fixed?"Fijo · puedes cambiarle el nombre":"Hábito de palomita")+'</small></span><span class="go">Editar ›</span></button>').join("")||'<p class="empty">Sin hábitos</p>';
   $("closeAt").value=S.settings.close;
   const rd=restDay();$("restDays").innerHTML=[1,2,3,4,5,6,0].map(i=>'<button data-rd="'+i+'" aria-pressed="'+(rd===i)+'" aria-label="'+DN[i]+'">'+DN[i][0].toUpperCase()+DN[i].slice(1,3)+'</button>').join("");
-  const sv=(id,v)=>{if(document.activeElement!==$(id))$(id).value=v;};sv("shiftH",+S.settings.shiftH||8);sv("bankAdj",Math.round(+S.settings.bankAdj)||0);sv("sleepBed",S.settings.sleepBed||"23:15");sv("sleepWake",S.settings.sleepWake||"06:15");
-  $("bankTxt").textContent="Banco de horas: "+fmtBank(bankMin());
+  const sv=(id,v)=>{if(document.activeElement!==$(id))$(id).value=v;};sv("sleepBed",S.settings.sleepBed||"23:15");sv("sleepWake",S.settings.sleepWake||"06:15");
+  $("bkOld").hidden=!oldBackup();
   $("bkLast").textContent=S.lastBackup?"Último: "+new Date(S.lastBackup).toLocaleDateString("es-MX",{day:"numeric",month:"long"}):"Nunca has hecho uno";
   $("legacyRow").hidden=!S.trainerArchive;$("coachRow").href=ENTRENADOR;
   $("staffAj").innerHTML=S.staff.slice().sort((a,b)=>a.t.localeCompare(b.t)).map(x=>'<button class="row" data-sf="'+x.id+'"><span>'+x.em+' '+esc(x.n)+'<small class="num">'+esc(daysTxt(x.days))+' · '+fmtT(x.t)+'</small></span><span class="go">Editar ›</span></button>').join("");
@@ -1163,7 +1225,7 @@ function reviewText(W,F,nws){const ln=[];
   ln.push("ÁNIMO: "+W.dias.map(x=>x.dia.slice(0,3)+" "+(x.animo?MOODS[x.animo-1][1]+(x.nota?" ("+x.nota+")":""):"—")).join(" · "));
   const gr=W.dias.flatMap(x=>x.gracias);ln.push("AGRADECIMIENTOS: "+(gr.length?gr.join("; "):"ninguno"));
   ln.push("","MIS EMPLEADOS: "+staffPlan().map(x=>x.empleado+" ("+x.dias+" "+x.hora+")").join("; "));
-  ln.push("","HORARIOS LIBRES de la semana que viene ("+nws+" a "+addD(nws,6)+"), ya sin escuela, gym, iglesia ni clases:");
+  ln.push("","HORARIOS LIBRES de la semana que viene ("+nws+" a "+addD(nws,6)+"), ya sin gym, iglesia ni clases:");
   let cur="";F.forEach(f=>{if(f.fecha!==cur){cur=f.fecha;ln.push("- "+f.dia[0].toUpperCase()+f.dia.slice(1)+" "+pd(f.fecha).getDate()+":");}ln[ln.length-1]+=" "+f.hora+" ("+fmtDur(f.min)+");";});
   ln.push("","Jefe de proyectos y Estratega: propónganme actividades SOLO en esos huecos. Respondan una por línea, exactamente así, para pegarlas en mi app:","Lunes 4:00 pm - 5:00 pm Grabar reel de Gory Studio");
   return ln.join("\n");}
@@ -1218,8 +1280,6 @@ $("habitList").addEventListener("click",e=>{const b=e.target.closest("[data-h]")
 $("addHabit2").onclick=()=>openHabit(null,"check");
 $("restDays").addEventListener("click",e=>{const b=e.target.closest("[data-rd]");if(!b)return;const w=+b.dataset.rd;S.settings.restDay=restDay()===w?null:w;persist();renderAll();
   toast(S.settings.restDay==null?"Sin día de descanso fijo":"Descansas los "+DN[w]);});
-$("shiftH").addEventListener("change",e=>{const v=+e.target.value;S.settings.shiftH=v>=1&&v<=16?v:8;persist();renderAll();});
-$("bankAdj").addEventListener("change",e=>{S.settings.bankAdj=Math.round(+e.target.value)||0;persist();renderAll();});
 $("sleepBed").addEventListener("change",e=>{if(e.target.value){S.settings.sleepBed=e.target.value;persist();renderAll();}});
 $("sleepWake").addEventListener("change",e=>{if(e.target.value){S.settings.sleepWake=e.target.value;persist();renderAll();}});
 $("closeAt").addEventListener("change",e=>{if(e.target.value){S.settings.close=e.target.value;persist();renderHoy();toast("Hora de cerrar: "+fmtT(e.target.value));}});
@@ -1231,6 +1291,8 @@ $("themes").addEventListener("click",e=>{const b=e.target.closest(".th");if(!b)r
 function download(name,text,type){type=type||"application/json";const blob=new Blob([text],{type});const file=new File([blob],name,{type});
   if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:name}).catch(()=>{});return;}
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);}
+function oldBackup(){try{const o=JSON.parse(localStorage.getItem("mi-dia:respaldo-v10")||"null");return o&&typeof o.raw==="string"?o:null;}catch(e){return null;}}
+$("bkOld").onclick=()=>{const o=oldBackup();if(o)download("respaldo-mi-dia-antes-v11.json",o.raw);};
 $("bkSave").onclick=()=>{S.lastBackup=Date.now();persist();download("respaldo-mi-dia-"+today()+".json",JSON.stringify(S));renderAj();};
 function exportLegacy(){const ta=S.trainerArchive;if(!ta)return;
   download("datos-entrenador-viejos.json",JSON.stringify({app:"Mi día",tipo:"datos-entrenador-viejos",exportado:new Date().toISOString(),guardadoAparte:new Date(ta.archivedAt).toISOString(),meta:{kg:75,fecha:"2027-04-12"},gym:ta.gym,carreras:ta.runs,cuerpo:ta.body},null,2));
@@ -1282,7 +1344,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){tick();re
 setInterval(()=>{if(curView==="hoy")renderHoy();else if(curView==="sem"&&!openSheetId)renderSem();},60000);
 const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
 if(!standalone&&/iPhone|iPad/.test(navigator.userAgent))$("installTip").hidden=false;
-const APP_VER=10;
+const APP_VER=11;
 try{$("appVer").textContent="Versión "+APP_VER+" · "+location.host+location.pathname;}catch(e){}
 try{if("serviceWorker" in navigator&&window.isSecureContext){const had=!!navigator.serviceWorker.controller;let reloaded=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!had||reloaded)return;reloaded=true;location.reload();});navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(reg=>{document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){try{reg.update().catch(()=>{});}catch(e){}}});}).catch(()=>{});}}catch(e){}
 
@@ -1315,7 +1377,7 @@ function resumen(){const t=today(),ws=wkStart(t),g=S.log[t]||{};const en=S.engli
   const lh=habsOn(t).map(h=>({id:h.id,nombre:h.n,tipo:h.k,hecho:!!(g.done&&g.done[h.id])}));
   return{fecha:t,registroHoy:dayRow(t),hoy:agenda(t),manana:agenda(addD(t,1)),semana,semanaInicio:ws,habitos:{fecha:t,lista:lh,hechos:lh.filter(x=>x.hecho).length,total:lh.length},eventosHoy:occ(t).map(o=>({n:o.n,hora:fmtR(o.s,o.e),estado:o.st||""})),
     empleadosHoy:staffToday(t).map(x=>({empleado:x.n,hora:fmtT(x.t),que:x.what})),
-    empleados:staffPlan(),ultimoTemaIngles:en||null,entrenoHoy:!!(g.done&&g.done.entrene),siguienteSesion:ROT[S.gym2.idx%4],tipoDia:{hoy:S.dayType[t]||"",manana:S.dayType[addD(t,1)]||""},bancoHorasMin:bankMin(),
+    empleados:staffPlan(),ultimoTemaIngles:en||null,entrenoHoy:!!(g.done&&g.done.entrene),siguienteSesion:ROT[S.gym2.idx%4],tipoDia:{hoy:S.dayType[t]||"",manana:S.dayType[addD(t,1)]||""},escuela:scSorted().filter(x=>x.st!=="ent").slice(0,15).map(x=>({materia:x.mat,tarea:x.t,entrega:x.due||"",hacer:x.plan||"",estado:ST_N[x.st]||"Pendiente"})),
     semanaStats:weekData(ws),libresProximaSemana:freeSlots(addD(ws,7)).map(({fecha,dia,hora,min})=>({fecha,dia,hora,min})),
     ultimaRevision:(S.reviews[Object.keys(S.reviews).sort().pop()]||{}).texto||null};}
 async function api(body){
